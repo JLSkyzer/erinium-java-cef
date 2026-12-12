@@ -300,7 +300,9 @@ execute_process(
   RESULT_VARIABLE EXECUTE_RV
   )
 if(NOT EXECUTE_RV STREQUAL "0")
-  message(FATAL_ERROR "Execution failed with unexpected result: ${EXECUTE_RV}")
+  # Erinium : clang-format ne sert qu'a formater le code, pas a compiler. Le gsutil embarque ne
+  # tourne pas avec Python 3.13+ ; l'echec ne doit pas empecher la compilation du natif.
+  message(WARNING "clang-format non telecharge (code ${EXECUTE_RV}) : ignore, inutile a la compilation")
 endif()
 
 

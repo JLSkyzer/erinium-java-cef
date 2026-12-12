@@ -476,6 +476,45 @@ public abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowse
         }
     }
 
+    // Erinium : le natif livre avec un autre jar peut ne pas avoir ces methodes.
+    // On journalise une seule fois et on laisse la cadence par defaut de CEF (30).
+    private static volatile boolean frameRateNativeMissingLogged = false;
+
+    /**
+     * Fixe le nombre maximal d'images par seconde que CEF peint pour ce navigateur hors ecran
+     * (CEF documente 1 a 60, defaut 30). A appeler depuis le fil de l'interface de CEF.
+     * @return false si le natif ne fournit pas la methode (cadence inchangee)
+     */
+    public boolean setWindowlessFrameRate(int fps) {
+        try {
+            N_SetWindowlessFrameRate(fps);
+            return true;
+        } catch (UnsatisfiedLinkError ule) {
+            logFrameRateNativeMissing(ule);
+            return false;
+        }
+    }
+
+    /**
+     * @return la cadence maximale courante (0 hors du fil de l'interface de CEF), ou -1 si le natif
+     *         ne fournit pas la methode
+     */
+    public int getWindowlessFrameRate() {
+        try {
+            return N_GetWindowlessFrameRate();
+        } catch (UnsatisfiedLinkError ule) {
+            logFrameRateNativeMissing(ule);
+            return -1;
+        }
+    }
+
+    private static void logFrameRateNativeMissing(UnsatisfiedLinkError ule) {
+        if (frameRateNativeMissingLogged) return;
+        frameRateNativeMissingLogged = true;
+        System.err.println("[java-cef] Natif sans SetWindowlessFrameRate (" + ule.getMessage()
+                + ") : cadence laissee a la valeur par defaut de CEF.");
+    }
+
     @Override
     public void runFileDialog(FileDialogMode mode, String title, String defaultFilePath,
             Vector<String> acceptFilters, int selectedAcceptFilter,
@@ -764,6 +803,8 @@ public abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowse
     private final native void N_SetWindowVisibility(boolean visible);
     private final native double N_GetZoomLevel();
     private final native void N_SetZoomLevel(double zoomLevel);
+    private final native void N_SetWindowlessFrameRate(int fps);
+    private final native int N_GetWindowlessFrameRate();
     private final native void N_RunFileDialog(FileDialogMode mode, String title,
             String defaultFilePath, Vector<String> acceptFilters, int selectedAcceptFilter,
             CefRunFileDialogCallback callback);

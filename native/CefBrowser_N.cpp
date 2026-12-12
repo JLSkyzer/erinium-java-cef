@@ -1500,6 +1500,29 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetZoomLevel(JNIEnv* env,
   browser->GetHost()->SetZoomLevel(zoom);
 }
 
+// Erinium : cadence maximale des peintures d'un navigateur hors ecran.
+JNIEXPORT void JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1SetWindowlessFrameRate(JNIEnv* env,
+                                                             jobject obj,
+                                                             jint fps) {
+  CefRefPtr<CefBrowser> browser = JNI_GET_BROWSER_OR_RETURN(env, obj);
+  CefRefPtr<CefBrowserHost> host = browser->GetHost();
+  if (CefCurrentlyOn(TID_UI)) {
+    host->SetWindowlessFrameRate((int)fps);
+  } else {
+    CefPostTask(TID_UI, base::BindOnce(&CefBrowserHost::SetWindowlessFrameRate,
+                                       host, (int)fps));
+  }
+}
+
+// CEF ne permet cet appel que sur le fil de l'interface : 0 ailleurs.
+JNIEXPORT jint JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1GetWindowlessFrameRate(JNIEnv* env,
+                                                             jobject obj) {
+  CefRefPtr<CefBrowser> browser = JNI_GET_BROWSER_OR_RETURN(env, obj, 0);
+  return (jint)browser->GetHost()->GetWindowlessFrameRate();
+}
+
 JNIEXPORT void JNICALL
 Java_org_cef_browser_CefBrowser_1N_N_1RunFileDialog(JNIEnv* env,
                                                     jobject obj,
