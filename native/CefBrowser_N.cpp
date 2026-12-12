@@ -2,6 +2,7 @@
 // reserved. Use of this source code is governed by a BSD-style license that
 // can be found in the LICENSE file.
 
+#include <atomic>
 #include "CefBrowser_N.h"
 
 #include "include/base/cef_callback.h"
@@ -986,6 +987,9 @@ struct JNIObjectsForCreate {
         jinspectAt(env, _jinspectAt) {}
 };
 
+// Erinium : vrai => les navigateurs crees ensuite sont pilotes par N_SendExternalBeginFrame.
+static std::atomic<bool> g_externalBeginFrameForNewBrowsers{false};
+
 void create(std::shared_ptr<JNIObjectsForCreate> objs,
             jlong windowHandle,
             jboolean osr,
@@ -1003,9 +1007,9 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
 
   CefWindowInfo windowInfo;
   windowInfo.SetAsWindowless((CefWindowHandle)windowHandle);
-  // Erinium, ETUDE DU 120 (experimental) : pilotage externe des images. Chromium ne peint
-  // alors qu'a chaque N_SendExternalBeginFrame ; windowless_frame_rate est ignore.
-  if (getenv("ERINIUM_EXTERNAL_BEGIN_FRAME") != nullptr) {
+  // Erinium : pilotage externe des images (voir N_SetExternalBeginFrameForNewBrowsers). Chromium ne
+  // peint alors qu'a chaque N_SendExternalBeginFrame ; windowless_frame_rate est ignore.
+  if (g_externalBeginFrameForNewBrowsers.load()) {
     windowInfo.external_begin_frame_enabled = true;
   }
 
@@ -1520,7 +1524,16 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetWindowlessFrameRate(JNIEnv* env,
   }
 }
 
-// Erinium, ETUDE DU 120 : une image demandee par l'appelant (pilotage externe seulement).
+// Erinium : les navigateurs crees apres cet appel sont en pilotage externe des images.
+JNIEXPORT void JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1SetExternalBeginFrameForNewBrowsers(
+    JNIEnv* env,
+    jclass cls,
+    jboolean enabled) {
+  g_externalBeginFrameForNewBrowsers.store(enabled == JNI_TRUE);
+}
+
+// Erinium : une image demandee par l'appelant (pilotage externe seulement).
 JNIEXPORT void JNICALL
 Java_org_cef_browser_CefBrowser_1N_N_1SendExternalBeginFrame(JNIEnv* env,
                                                              jobject obj) {

@@ -310,6 +310,16 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetWindowlessFrameRate(JNIEnv*,
 
 /*
  * Class:     org_cef_browser_CefBrowser_N
+ * Method:    N_SetExternalBeginFrameForNewBrowsers
+ * Signature: (Z)V
+ */
+JNIEXPORT void JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1SetExternalBeginFrameForNewBrowsers(JNIEnv*,
+                                                                          jclass,
+                                                                          jboolean);
+
+/*
+ * Class:     org_cef_browser_CefBrowser_N
  * Method:    N_SendExternalBeginFrame
  * Signature: ()V
  */
