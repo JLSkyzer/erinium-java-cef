@@ -1003,6 +1003,11 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
 
   CefWindowInfo windowInfo;
   windowInfo.SetAsWindowless((CefWindowHandle)windowHandle);
+  // Erinium, ETUDE DU 120 (experimental) : pilotage externe des images. Chromium ne peint
+  // alors qu'a chaque N_SendExternalBeginFrame ; windowless_frame_rate est ignore.
+  if (getenv("ERINIUM_EXTERNAL_BEGIN_FRAME") != nullptr) {
+    windowInfo.external_begin_frame_enabled = true;
+  }
 
   CefBrowserSettings settings;
 
@@ -1512,6 +1517,19 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetWindowlessFrameRate(JNIEnv* env,
   } else {
     CefPostTask(TID_UI, base::BindOnce(&CefBrowserHost::SetWindowlessFrameRate,
                                        host, (int)fps));
+  }
+}
+
+// Erinium, ETUDE DU 120 : une image demandee par l'appelant (pilotage externe seulement).
+JNIEXPORT void JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1SendExternalBeginFrame(JNIEnv* env,
+                                                             jobject obj) {
+  CefRefPtr<CefBrowser> browser = JNI_GET_BROWSER_OR_RETURN(env, obj);
+  CefRefPtr<CefBrowserHost> host = browser->GetHost();
+  if (CefCurrentlyOn(TID_UI)) {
+    host->SendExternalBeginFrame();
+  } else {
+    CefPostTask(TID_UI, base::BindOnce(&CefBrowserHost::SendExternalBeginFrame, host));
   }
 }
 

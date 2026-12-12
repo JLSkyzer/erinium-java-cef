@@ -508,6 +508,17 @@ public abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowse
         }
     }
 
+    /** Etude du 120 : demande une image a Chromium (pilotage externe, voir CefBrowser_N.cpp). */
+    public boolean sendExternalBeginFrame() {
+        try {
+            N_SendExternalBeginFrame();
+            return true;
+        } catch (UnsatisfiedLinkError ule) {
+            logFrameRateNativeMissing(ule);
+            return false;
+        }
+    }
+
     private static void logFrameRateNativeMissing(UnsatisfiedLinkError ule) {
         if (frameRateNativeMissingLogged) return;
         frameRateNativeMissingLogged = true;
@@ -805,6 +816,7 @@ public abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowse
     private final native void N_SetZoomLevel(double zoomLevel);
     private final native void N_SetWindowlessFrameRate(int fps);
     private final native int N_GetWindowlessFrameRate();
+    private final native void N_SendExternalBeginFrame();
     private final native void N_RunFileDialog(FileDialogMode mode, String title,
             String defaultFilePath, Vector<String> acceptFilters, int selectedAcceptFilter,
             CefRunFileDialogCallback callback);
