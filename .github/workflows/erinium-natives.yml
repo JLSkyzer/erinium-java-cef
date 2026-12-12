@@ -1,6 +1,6 @@
 # Compile les natifs de java-cef (CEF 116) pour EriniumRoleplay et les publie en Release GitHub.
-# Une Release par commit du fork (tag = hash complet), un asset <plateforme>.tar.gz et son .sha256 par plateforme :
-# c'est l'adresse que MCEFDownloader (mod EriniumRoleplay) calcule : <miroir>/<commit>/<plateforme>.tar.gz
+# Une Release par commit du fork (tag = natifs-<hash complet> : GitHub refuse un tag fait de 40 caracteres hexadecimaux), un asset <plateforme>.tar.gz et son .sha256 par plateforme :
+# c'est l'adresse que MCEFDownloader (mod EriniumRoleplay) calcule : <miroir>/natifs-<commit>/<plateforme>.tar.gz
 # Remplace le workflow d'origine de CinemaMod, qui publiait vers un stockage S3 prive.
 name: Natifs Erinium
 
@@ -93,12 +93,12 @@ jobs:
         run: |
           ls -l assets
           test -n "$(ls assets)" || { echo 'Aucun asset : rien a publier.'; exit 1; }
-          gh release create "${{ github.sha }}" assets/* --repo "${{ github.repository }}" \
+          gh release create "natifs-${{ github.sha }}" assets/* --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "Natifs ${{ github.sha }}" \
             --notes "Natifs java-cef pour EriniumRoleplay (CEF 116). Un asset par plateforme, avec sa somme SHA-256."
       - name: Copie sur le Maven d'Erinium (maven.eriniumlab.com)
-        # Miroir : <miroir>/<commit>/<plateforme>.tar.gz avec le miroir
+        # Miroir : <miroir>/natifs-<commit>/<plateforme>.tar.gz avec le miroir
         # https://maven.eriniumlab.com/releases/fr/eriniumgroup/erinium-java-cef (reglage download-mirror du mod).
         # Sans les secrets MAVEN_USERNAME et MAVEN_PASSWORD, cette etape est ignoree : les Releases GitHub suffisent.
         env:
@@ -109,7 +109,7 @@ jobs:
             echo "Secrets Maven absents : copie ignoree."
             exit 0
           fi
-          base="https://maven.eriniumlab.com/releases/fr/eriniumgroup/erinium-java-cef/${{ github.sha }}"
+          base="https://maven.eriniumlab.com/releases/fr/eriniumgroup/erinium-java-cef/natifs-${{ github.sha }}"
           for f in assets/*; do
             curl --fail --silent --show-error -u "$MAVEN_USERNAME:$MAVEN_PASSWORD" -X PUT --upload-file "$f" "$base/$(basename "$f")"
             echo "envoye : $(basename "$f")"
