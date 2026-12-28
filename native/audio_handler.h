@@ -7,6 +7,8 @@
 #pragma once
 
 #include <jni.h>
+#include <mutex>
+#include <unordered_map>
 
 #include "include/cef_audio_handler.h"
 
@@ -29,6 +31,8 @@ class AudioHandler : public CefAudioHandler {
 
  protected:
   ScopedJNIObjectGlobal handle_;
+  std::mutex stream_mutex_;
+  std::unordered_map<int,int> stream_channels_;
 
   // Include the default reference counting implementation.
   IMPLEMENT_REFCOUNTING(AudioHandler);

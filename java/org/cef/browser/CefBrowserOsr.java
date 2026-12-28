@@ -27,7 +27,7 @@ public class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
     private boolean justCreated_ = false;
     protected Rectangle browser_rect_ = new Rectangle(0, 0, 1, 1); // Work around CEF issue #1437.
     private Point screenPoint_ = new Point(0, 0);
-    private double scaleFactor_ = 1.0;
+    private volatile double scaleFactor_ = 1.0;
     private int depth = 32;
     private int depth_per_component = 8;
     private boolean isTransparent_;
@@ -147,6 +147,14 @@ public class CefBrowserOsr extends CefBrowser_N implements CefRenderHandler {
         getClient().onAfterParentChanged(this);
     }
 
+    /** Caller owns a DIP view rectangle and matching DIP input; pixel buffers follow device scale. */
+    public boolean setOsrDeviceScaleFactor(double factor){
+        if(!Double.isFinite(factor)||factor<0.5||factor>4)throw new IllegalArgumentException("Invalid device scale");
+        double old=scaleFactor_;scaleFactor_=factor;
+        if(!notifyOsrScreenInfoChanged()){scaleFactor_=old;return false;}
+        return true;
+    }
+    public double getOsrDeviceScaleFactor(){return scaleFactor_;}
     @Override
     public boolean getScreenInfo(CefBrowser browser, CefScreenInfo screenInfo) {
         screenInfo.Set(scaleFactor_, depth, depth_per_component, false, browser_rect_.getBounds(),

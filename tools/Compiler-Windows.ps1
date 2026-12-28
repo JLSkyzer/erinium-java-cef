@@ -15,8 +15,10 @@ if (-not (Test-Path $build)) { New-Item -ItemType Directory $build | Out-Null }
 foreach ($f in @($vcvars, (Join-Path $cmakeDir 'CMake\bin\cmake.exe'), (Join-Path $cmakeDir 'Ninja\ninja.exe'))) {
     if (-not (Test-Path $f)) { throw "Introuvable : $f" }
 }
-$java = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.21.9-hotspot'
-$pyDir = 'C:\Users\killi\AppData\Local\Python\bin'
+$javac=(Get-Command javac -ErrorAction Stop).Source
+$java=Split-Path -Parent (Split-Path -Parent $javac)
+if(!(Test-Path -LiteralPath (Join-Path $java 'include\jni.h'))){throw 'JDK 17 JNI headers missing'}
+$pyDir=Split-Path -Parent (Get-Command python -ErrorAction Stop).Source
 # PATH et JAVA_HOME poses ici, avant vcvars : %PATH% dans la ligne cmd serait developpe AVANT que vcvars
 # ne l'enrichisse (la ligne entiere est analysee d'un coup) et ferait perdre cl.exe.
 $env:JAVA_HOME = $java

@@ -124,6 +124,6 @@ public enum CefChannelLayout {
 	private static final CefChannelLayout[] LAYOUTS = CefChannelLayout.values();
 	
 	public static CefChannelLayout forId(int id) {
-		return LAYOUTS[id];
+		return id>=0&&id<LAYOUTS.length?LAYOUTS[id]:CEF_CHANNEL_LAYOUT_UNSUPPORTED;
 	}
 }

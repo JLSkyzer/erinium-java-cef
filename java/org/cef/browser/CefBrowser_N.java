@@ -457,6 +457,22 @@ public abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowse
         }
     }
 
+    /** Narrow native Windows physical keys only; no generic DevTools access. */
+    protected boolean sendWindowsPhysicalKey(int key,boolean release,int modifiers,boolean repeat){
+        try{return N_SendWindowsPhysicalKey(key,release,modifiers,repeat);}catch(UnsatisfiedLinkError absent){return false;}
+    }
+    /** Optional native OSR visibility; false on old native libraries or closed browsers. */
+    public boolean setOsrHidden(boolean hidden){
+        try{return N_WasHidden(hidden);}catch(UnsatisfiedLinkError absent){return false;}
+    }
+    /** Optional native browser mute, independent of global device volume. */
+    public boolean setBrowserAudioMuted(boolean muted){
+        try{return N_SetAudioMuted(muted);}catch(UnsatisfiedLinkError absent){return false;}
+    }
+    /** Notify native OSR about changed screen scale/rect; caller maintains matching input coordinates. */
+    protected boolean notifyOsrScreenInfoChanged(){
+        try{return N_NotifyScreenInfoChanged();}catch(UnsatisfiedLinkError absent){return false;}
+    }
     @Override
     public double getZoomLevel() {
         try {
@@ -827,6 +843,10 @@ public abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowse
     private final native String N_GetURL();
     private final native void N_Close(boolean force);
     private final native void N_SetFocus(boolean enable);
+    private final native boolean N_SendWindowsPhysicalKey(int key,boolean release,int modifiers,boolean repeat);
+    private final native boolean N_WasHidden(boolean hidden);
+    private final native boolean N_SetAudioMuted(boolean muted);
+    private final native boolean N_NotifyScreenInfoChanged();
     private final native void N_SetWindowVisibility(boolean visible);
     private final native double N_GetZoomLevel();
     private final native void N_SetZoomLevel(double zoomLevel);

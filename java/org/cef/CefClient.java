@@ -55,7 +55,7 @@ public class CefClient extends CefClientHandler
     private CefContextMenuHandler contextMenuHandler_ = null;
     private CefDialogHandler dialogHandler_ = null;
     private CefDisplayHandler displayHandler_ = null;
-    private CefAudioHandler audioHandler_ = null;
+    private volatile CefAudioHandler audioHandler_ = null;
     private CefDownloadHandler downloadHandler_ = null;
     private CefDragHandler dragHandler_ = null;
     private CefFocusHandler focusHandler_ = null;
@@ -805,27 +805,32 @@ public class CefClient extends CefClientHandler
     
     @Override
     public boolean getAudioParameters(CefBrowser browser, CefAudioParameters params) {
-        if (audioHandler_ != null) return audioHandler_.getAudioParameters(browser, params);
+        CefAudioHandler handler=audioHandler_;if(handler!=null)return handler.getAudioParameters(browser,params);
         return false;
     }
     
     @Override
     public void onAudioStreamStarted(CefBrowser browser, CefAudioParameters params, int channels) {
-        if (audioHandler_ != null) audioHandler_.onAudioStreamStarted(browser, params, channels);
+        CefAudioHandler handler=audioHandler_;if(handler!=null)handler.onAudioStreamStarted(browser,params,channels);
     }
     
     @Override
     public void onAudioStreamPacket(CefBrowser browser, float[] data, int frames, long pts) {
-        if (audioHandler_ != null) audioHandler_.onAudioStreamPacket(browser, data, frames, pts);
+        CefAudioHandler handler=audioHandler_;if(handler!=null)handler.onAudioStreamPacket(browser,data,frames,pts);
     }
     
     @Override
+    public void onAudioStreamPacketInterleaved(CefBrowser browser,float[] data,int frames,int channels,long pts){
+        CefAudioHandler handler=audioHandler_;if(handler!=null)handler.onAudioStreamPacketInterleaved(browser,data,frames,channels,pts);
+    }
+
+    @Override
     public void onAudioStreamStopped(CefBrowser browser) {
-        if (audioHandler_ != null) audioHandler_.onAudioStreamStopped(browser);
+        CefAudioHandler handler=audioHandler_;if(handler!=null)handler.onAudioStreamStopped(browser);
     }
     
     @Override
     public void onAudioStreamError(CefBrowser browser, String text) {
-        if (audioHandler_ != null) audioHandler_.onAudioStreamError(browser, text);
+        CefAudioHandler handler=audioHandler_;if(handler!=null)handler.onAudioStreamError(browser,text);
     }
 }

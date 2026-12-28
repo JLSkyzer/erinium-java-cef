@@ -9,7 +9,7 @@ import org.cef.misc.CefAudioParameters;
 
 /**
  * Implement this interface to handle events related to audio playing.
- * The methods of this class will be called on the UI thread.
+ * Audio stream callbacks may be on the native audio thread; see CefAudioHandler.
  */
 public abstract class CefAudioHandlerAdapter implements CefAudioHandler {
 	public boolean getAudioParameters(CefBrowser browser, CefAudioParameters params) {

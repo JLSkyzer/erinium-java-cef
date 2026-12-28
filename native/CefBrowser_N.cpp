@@ -3,6 +3,8 @@
 // can be found in the LICENSE file.
 
 #include <atomic>
+#include <string>
+#include "include/cef_values.h"
 #include "CefBrowser_N.h"
 
 #include "include/base/cef_callback.h"
@@ -1483,6 +1485,30 @@ Java_org_cef_browser_CefBrowser_1N_N_1SetWindowVisibility(JNIEnv* env,
 #endif
 }
 
+JNIEXPORT jboolean JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1WasHidden(JNIEnv* env,jobject obj,jboolean hidden) {
+  CefRefPtr<CefBrowser> browser=JNI_GET_BROWSER_OR_RETURN(env,obj,JNI_FALSE);
+  auto host=browser->GetHost();
+  if(!host || !host->IsWindowRenderingDisabled()) return JNI_FALSE;
+  host->WasHidden(hidden!=JNI_FALSE);
+  return JNI_TRUE;
+}
+JNIEXPORT jboolean JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1SetAudioMuted(JNIEnv* env,jobject obj,jboolean muted) {
+  CefRefPtr<CefBrowser> browser=JNI_GET_BROWSER_OR_RETURN(env,obj,JNI_FALSE);
+  auto host=browser->GetHost();if(!host) return JNI_FALSE;
+  host->SetAudioMuted(muted!=JNI_FALSE);
+  return JNI_TRUE;
+}
+JNIEXPORT jboolean JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1NotifyScreenInfoChanged(JNIEnv* env,jobject obj) {
+  CefRefPtr<CefBrowser> browser=JNI_GET_BROWSER_OR_RETURN(env,obj,JNI_FALSE);
+  auto host=browser->GetHost();
+  if(!host || !host->IsWindowRenderingDisabled()) return JNI_FALSE;
+  host->NotifyScreenInfoChanged();
+  return JNI_TRUE;
+}
+
 JNIEXPORT jdouble JNICALL
 Java_org_cef_browser_CefBrowser_1N_N_1GetZoomLevel(JNIEnv* env, jobject obj) {
   CefRefPtr<CefBrowser> browser = JNI_GET_BROWSER_OR_RETURN(env, obj, 0.0);
@@ -1681,6 +1707,50 @@ Java_org_cef_browser_CefBrowser_1N_N_1Invalidate(JNIEnv* env, jobject obj) {
   browser->GetHost()->Invalidate(PET_VIEW);
 }
 
+// Erinium: narrow, local Windows key dispatch to preserve physical DOM code/location.
+ // No network debugging port, no arbitrary CDP method or page-supplied arguments.
+static void SendMappedKeyOnUi(CefRefPtr<CefBrowserHost> host,CefRefPtr<CefDictionaryValue> params) {
+  if(host) host->ExecuteDevToolsMethod(0,"Input.dispatchKeyEvent",params);
+}
+JNIEXPORT jboolean JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1SendWindowsPhysicalKey(JNIEnv* env,jobject obj,
+    jint glfw_key,jboolean release,jint modifiers,jboolean repeat) {
+#if defined(OS_WIN)
+  CefRefPtr<CefBrowser> browser=JNI_GET_BROWSER_OR_RETURN(env,obj,JNI_FALSE);
+  auto host=browser->GetHost();
+  if(!host || !host->IsWindowRenderingDisabled()) return JNI_FALSE;
+  std::string code,key;int vk=0;bool keypad=glfw_key>=320&&glfw_key<=336;
+  if(glfw_key==257||glfw_key==335){code=keypad?"NumpadEnter":"Enter";key="Enter";vk=VK_RETURN;}
+  else if(glfw_key>=320&&glfw_key<=329){int n=glfw_key-320;key=std::to_string(n);code="Numpad"+key;vk=VK_NUMPAD0+n;}
+  else switch(glfw_key){
+    case 330:code="NumpadDecimal";key=".";vk=VK_DECIMAL;break;
+    case 331:code="NumpadDivide";key="/";vk=VK_DIVIDE;break;
+    case 332:code="NumpadMultiply";key="*";vk=VK_MULTIPLY;break;
+    case 333:code="NumpadSubtract";key="-";vk=VK_SUBTRACT;break;
+    case 334:code="NumpadAdd";key="+";vk=VK_ADD;break;
+    case 336:code="NumpadEqual";key="=";vk=VK_OEM_PLUS;break;
+    default:return JNI_FALSE;
+  }
+  // GLFW Shift=1, Control=2, Alt=4, Super=8. CDP uses a different bit layout.
+  int mods=((modifiers&4)?1:0)|((modifiers&2)?2:0)|((modifiers&8)?4:0)|((modifiers&1)?8:0);
+  bool text_enter=!release&&(glfw_key==257||glfw_key==335)&&(mods&7)==0;
+  auto params=CefDictionaryValue::Create();
+  params->SetString("type",release?"keyUp":(text_enter?"keyDown":"rawKeyDown"));
+  params->SetString("code",code);params->SetString("key",key);
+  params->SetInt("windowsVirtualKeyCode",vk);params->SetInt("nativeVirtualKeyCode",vk);
+  params->SetBool("isKeypad",keypad);params->SetInt("modifiers",mods);
+  params->SetBool("autoRepeat",repeat!=JNI_FALSE);
+  // GLFW does not emit a char callback for Enter. Other printable keypad
+  // characters continue down the OS-composed character callback path.
+  if(text_enter){params->SetString("text","\r");params->SetString("unmodifiedText","\r");}
+  if(CefCurrentlyOn(TID_UI))
+    return host->ExecuteDevToolsMethod(0,"Input.dispatchKeyEvent",params)!=0?JNI_TRUE:JNI_FALSE;
+  return CefPostTask(TID_UI,base::BindOnce(&SendMappedKeyOnUi,host,params))?JNI_TRUE:JNI_FALSE;
+#else
+  return JNI_FALSE;
+#endif
+}
+
 JNIEXPORT void JNICALL
 Java_org_cef_browser_CefBrowser_1N_N_1SendKeyEvent(JNIEnv* env,
                                                    jobject obj,
@@ -1695,9 +1765,10 @@ Java_org_cef_browser_CefBrowser_1N_N_1SendKeyEvent(JNIEnv* env,
   JNI_STATIC_DEFINE_INT(env, cls, GLFW_RELEASE);
   JNI_STATIC_DEFINE_INT(env, cls, GLFW_REPEAT);
 
-  int event_type, modifiers;
+  int event_type, modifiers, key_code;
   char16_t key_char;
   if (!CallJNIMethodI_V(env, objClass, key_event, "getID", &event_type) ||
+      !CallJNIMethodI_V(env, objClass, key_event, "getKeyCode", &key_code) ||
       !CallJNIMethodC_V(env, objClass, key_event, "getKeyChar", &key_char) ||
       !CallJNIMethodI_V(env, objClass, key_event, "getModifiers", &modifiers)) {
     return;
@@ -1709,16 +1780,24 @@ Java_org_cef_browser_CefBrowser_1N_N_1SendKeyEvent(JNIEnv* env,
 #if defined(OS_WIN)
   jlong scanCode = 0;
   GetJNIFieldLong(env, objClass, key_event, "scancode", &scanCode);
-  scanCode = MapScanCodeGLFW(env, cls, key_char, scanCode);
-  BYTE VkCode = LOBYTE(MapVirtualKey(scanCode, MAPVK_VSC_TO_VK));
-  cef_event.native_key_code = (scanCode << 16) |  // key scan code
-                              1;                  // key repeat count
+  // GLFW identifies the physical keypad separately from the top row.
+  // Windows scan codes carry the extended-key bit; preserve it in the message.
+  scanCode = MapScanCodeGLFW(env, cls, key_code, scanCode);
+  const bool keypad = key_code >= 320 && key_code <= 336; // GLFW_KEY_KP_0..KP_EQUAL
+  const bool extended = key_code == 335 || key_code == 331 || key_code == 345 || key_code == 346 ||
+                        (key_code >= 260 && key_code <= 269) || (scanCode & 0x100) != 0;
+  BYTE VkCode = LOBYTE(MapVirtualKey(static_cast<UINT>(scanCode & 0xff), MAPVK_VSC_TO_VK));
+  if (key_code == 257 || key_code == 335) VkCode = VK_RETURN;
+  else if (key_code >= 320 && key_code <= 329) VkCode = VK_NUMPAD0 + key_code - 320;
+  else if (key_code == 330) VkCode = VK_DECIMAL;
+  else if (key_code == 331) VkCode = VK_DIVIDE;
+  else if (key_code == 332) VkCode = VK_MULTIPLY;
+  else if (key_code == 333) VkCode = VK_SUBTRACT;
+  else if (key_code == 334) VkCode = VK_ADD;
+  else if (key_code == 336) VkCode = VK_OEM_PLUS;
+  if (event_type != JNI_STATIC(GLFW_REPEAT) && keypad) cef_event.modifiers |= EVENTFLAG_IS_KEY_PAD;
+  cef_event.native_key_code = ((scanCode & 0xff) << 16) | (extended ? 0x01000000 : 0) | 1;
 #elif defined(OS_LINUX) || defined(OS_MACOSX)
-  int key_code;
-  if (!CallJNIMethodI_V(env, objClass, key_event, "getKeyCode", &key_code)) {
-    return;
-  }
-
   JNI_STATIC_DEFINE_INT(env, cls, GLFW_KEY_BACKSPACE);
   JNI_STATIC_DEFINE_INT(env, cls, GLFW_KEY_DELETE);
   JNI_STATIC_DEFINE_INT(env, cls, GLFW_KEY_DOWN);
