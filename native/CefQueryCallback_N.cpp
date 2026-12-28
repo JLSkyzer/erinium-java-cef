@@ -34,6 +34,21 @@ Java_org_cef_callback_CefQueryCallback_1N_N_1Success(JNIEnv* env,
   ClearSelf(env, obj);
 }
 
+// Keep the JNI reference on a persistent success. Terminal failure or
+// discard releases it; the tracked native callback stops forwarding on cancel.
+extern "C" JNIEXPORT void JNICALL
+Java_org_cef_callback_CefQueryCallback_1N_N_1SuccessPersistent(
+    JNIEnv* env, jobject obj, jlong self, jstring response) {
+  CefRefPtr<CefQueryCallback> callback = GetSelf(self);
+  if (callback) callback->Success(GetJNIString(env, response));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_cef_callback_CefQueryCallback_1N_N_1Discard(
+    JNIEnv* env, jobject obj, jlong self) {
+  if (self) ClearSelf(env, obj);
+}
+
 JNIEXPORT void JNICALL
 Java_org_cef_callback_CefQueryCallback_1N_N_1Failure(JNIEnv* env,
                                                      jobject obj,

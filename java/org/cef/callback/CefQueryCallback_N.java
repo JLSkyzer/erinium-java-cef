@@ -5,7 +5,12 @@
 package org.cef.callback;
 
 class CefQueryCallback_N extends CefNativeAdapter implements CefQueryCallback {
+    private boolean persistent;
     CefQueryCallback_N() {}
+
+    // Native setup occurs before the callback is exposed to the handler.
+    private synchronized void configurePersistent(boolean value) { persistent = value; }
+    private synchronized void discard() { N_Discard(getNativeRef(null)); }
 
     @Override
     protected void finalize() throws Throwable {
@@ -14,16 +19,19 @@ class CefQueryCallback_N extends CefNativeAdapter implements CefQueryCallback {
     }
 
     @Override
-    public void success(String response) {
+    public synchronized void success(String response) {
         try {
-            N_Success(getNativeRef(null), response);
+            long ref = getNativeRef(null);
+            if (ref == 0) return;
+            if (persistent) N_SuccessPersistent(ref, response);
+            else N_Success(ref, response);
         } catch (UnsatisfiedLinkError ule) {
             ule.printStackTrace();
         }
     }
 
     @Override
-    public void failure(int error_code, String error_message) {
+    public synchronized void failure(int error_code, String error_message) {
         try {
             N_Failure(getNativeRef(null), error_code, error_message);
         } catch (UnsatisfiedLinkError ule) {
@@ -32,5 +40,7 @@ class CefQueryCallback_N extends CefNativeAdapter implements CefQueryCallback {
     }
 
     private final native void N_Success(long self, String response);
+    private final native void N_SuccessPersistent(long self, String response);
+    private final native void N_Discard(long self);
     private final native void N_Failure(long self, int error_code, String error_message);
 }

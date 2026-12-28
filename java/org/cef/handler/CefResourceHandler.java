@@ -53,6 +53,13 @@ public interface CefResourceHandler {
     boolean readResponse(byte[] dataOut, int bytesToRead, IntRef bytesRead, CefCallback callback);
 
     /**
+     * Synchronously skip bytes from the current response stream before headers
+     * are requested by CEF for a Range request. Return the actual count, or -1
+     * if unsupported. Existing handlers remain source/binary compatible.
+     */
+    default long skip(long bytesToSkip) { return -1; }
+
+    /**
      * Request processing has been canceled.
      */
     void cancel();

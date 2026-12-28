@@ -20,6 +20,8 @@ class ResourceHandler : public CefResourceHandler {
   // CefResourceHandler methods:
   bool ProcessRequest(CefRefPtr<CefRequest> request,
                       CefRefPtr<CefCallback> callback) override;
+  bool Skip(int64_t bytes_to_skip, int64_t& bytes_skipped,
+            CefRefPtr<CefResourceSkipCallback> callback) override;
   void GetResponseHeaders(CefRefPtr<CefResponse> response,
                           int64_t& response_length,
                           CefString& redirectUrl) override;

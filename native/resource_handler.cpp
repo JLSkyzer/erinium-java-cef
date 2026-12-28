@@ -35,6 +35,19 @@ bool ResourceHandler::ProcessRequest(CefRefPtr<CefRequest> request,
   return (jresult != JNI_FALSE);
 }
 
+bool ResourceHandler::Skip(int64_t bytes_to_skip, int64_t& bytes_skipped,
+                           CefRefPtr<CefResourceSkipCallback> callback) {
+  ScopedJNIEnv env;
+  bytes_skipped = -1;
+  if (!env || bytes_to_skip <= 0) return false;
+  jlong skipped = -1;
+  JNI_CALL_METHOD(env, handle_, "skip", "(J)J", Long, skipped,
+                  static_cast<jlong>(bytes_to_skip));
+  if (skipped <= 0 || skipped > bytes_to_skip) return false;
+  bytes_skipped = skipped;
+  return true;
+}
+
 void ResourceHandler::GetResponseHeaders(CefRefPtr<CefResponse> response,
                                          int64_t& response_length,
                                          CefString& redirectUrl) {

@@ -7,16 +7,20 @@
 #pragma once
 
 #include <jni.h>
+#include <memory>
 
 #include "include/wrapper/cef_message_router.h"
 
 #include "jni_scoped_helpers.h"
+
+struct MessageRouterQueryRegistry;
 
 // MessageRouterHandler implementation.
 class MessageRouterHandler : public CefMessageRouterBrowserSide::Handler,
                              public CefBaseRefCounted {
  public:
   MessageRouterHandler(JNIEnv* env, jobject handler);
+  ~MessageRouterHandler() override;
 
   // CefMessageRouterHandler methods
   virtual bool OnQuery(CefRefPtr<CefBrowser> browser,
@@ -31,6 +35,7 @@ class MessageRouterHandler : public CefMessageRouterBrowserSide::Handler,
 
  protected:
   ScopedJNIObjectGlobal handle_;
+  std::shared_ptr<MessageRouterQueryRegistry> queries_;
 
   // Include the default reference counting implementation.
   IMPLEMENT_REFCOUNTING(MessageRouterHandler);
