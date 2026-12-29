@@ -79,8 +79,8 @@ jobs:
 
   publication:
     needs: natifs
-    # Publie les plateformes reussies meme si une autre echoue (une plateforme en echec se diagnostique, elle ne bloque pas les autres).
-    if: ${{ !cancelled() }}
+    # Une release publique doit disposer de tous les artefacts de la matrice.
+    if: ${{ success() }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4

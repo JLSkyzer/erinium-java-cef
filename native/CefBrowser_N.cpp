@@ -1709,9 +1709,11 @@ Java_org_cef_browser_CefBrowser_1N_N_1Invalidate(JNIEnv* env, jobject obj) {
 
 // Erinium: narrow, local Windows key dispatch to preserve physical DOM code/location.
  // No network debugging port, no arbitrary CDP method or page-supplied arguments.
+#if defined(OS_WIN)
 static void SendMappedKeyOnUi(CefRefPtr<CefBrowserHost> host,CefRefPtr<CefDictionaryValue> params) {
   if(host) host->ExecuteDevToolsMethod(0,"Input.dispatchKeyEvent",params);
 }
+#endif
 JNIEXPORT jboolean JNICALL
 Java_org_cef_browser_CefBrowser_1N_N_1SendWindowsPhysicalKey(JNIEnv* env,jobject obj,
     jint glfw_key,jboolean release,jint modifiers,jboolean repeat) {
